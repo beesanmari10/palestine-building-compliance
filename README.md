@@ -22,4 +22,4 @@ This tool moves the compliance check to the beginning of the design process — 
 ## Built by
 
 Bisan Maree — Architectural Engineer, Ramallah, Palestine  
-github.com/beesanmari10
+github.com/beesanmari10# palestine-building-compliance
