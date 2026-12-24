@@ -26,14 +26,61 @@ def check_rule(zone, parameter, value):
         "source": rule["source"],
     }
 
+def check_design(zone, design):
+    results = {}
+    for parameter, value in design.items():
+        results[parameter] = check_rule(zone, parameter, value)
+    return results
 
-print("height 17:", complies("residential_a", "max_height_m", 17))  # expect: true
-print("height 18:", complies("residential_a", "max_height_m", 18))  # expect: true
-print("height 19:", complies("residential_a", "max_height_m", 19))  # expect: false
-print("front setback 4:", complies("residential_a", "min_front_setback_m", 4))  # expect: false
-print("front setback 5:", complies("residential_a", "min_front_setback_m", 5))  # expect: true
-print("front setback 6:", complies("residential_a", "min_front_setback_m", 6))  # expect: true
+def find_missing_parameters(zone, design):
+    required_parameters = set(RULES[zone]["rules"].keys())
+    provided_parameters = set(design.keys())
+    missing_parameters = required_parameters - provided_parameters
+    return sorted(missing_parameters)
 
-print(check_rule("residential_a", "max_height_m", 19))  # expect: margin -1, passed false
-print(check_rule("residential_a", "min_front_setback_m", 4))  # expect: margin -1, passed false
-print(check_rule("residential_a", "min_front_setback_m", 5))  # expect: margin 0, passed true
+def format_result(result):
+    status = "PASS" if result["passed"] else "FAIL"
+    detail = f'{result["value"]} (limit {result["limit"]}, off by {abs(result["margin"])})'
+    if result["passed"]:
+        detail = f'{result["value"]} (limit {result["limit"]})'
+    return f'{result["parameter"]}: {status} - {detail} [{result["source"]}]'
+
+
+def build_report(zone, design):
+    results = check_design(zone, design)
+    missing = find_missing_parameters(zone, design)
+
+    lines = [f'Zone: {RULES[zone]["name_ar"]} ({zone})', ""]
+    violations = 0
+    for result in results.values():
+        lines.append(format_result(result))
+        if not result["passed"]:
+            violations += 1
+
+    if missing:
+        lines.append("")
+        lines.append("NOT CHECKED (no value supplied): " + ", ".join(missing))
+
+    lines.append("")
+    if violations > 0:
+        lines.append(f"Result: NON-COMPLIANT ({violations} violation(s))")
+    elif missing:
+        lines.append(f"Result: no violations in the values supplied, but {len(missing)} rule(s) were not checked")
+    else:
+        lines.append("Result: COMPLIANT with all rules checked")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    design = {
+        "max_coverage_pct": 40,
+        "max_floor_area_ratio_pct": 200,
+        "max_floors": 5,
+        "max_height_m": 19,
+        "min_front_setback_m": 5,
+        "min_rear_setback_m": 3,
+        "min_side_setback_m": 3,
+        "min_garden_pct": 12,
+    }
+    print(build_report("residential_b", design))
+
