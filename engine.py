@@ -84,3 +84,4 @@ if __name__ == "__main__":
     }
     print(build_report("residential_b", design))
 
+

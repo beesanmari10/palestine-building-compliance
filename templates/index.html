@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CodeForm</title>
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
@@ -13,52 +15,34 @@
     <form method="POST">
 
         <label for="zone">تصنيف منطقة السكن</label>
+
         <select id="zone" name="zone" required>
-            <option value="residential_a">سكن أ</option>
-            <option value="residential_b">سكن ب</option>
-            <option value="residential_c">سكن ج</option>
-            <option value="residential_d">سكن د</option>
+
+            {% for key, data in rules.items() %}
+                <option value="{{ key }}"
+                    {% if key == zone %}selected{% endif %}>
+                    {{ data.name_ar }}
+                </option>
+            {% endfor %}
+
         </select>
 
-        <p>
-            <label>النسبة المئوية للبناء (%)</label>
-            <input type="number" name="max_coverage_pct" step="any" min="0">
-        </p>
+        {% for key, label in parameters.items() %}
 
-        <p>
-            <label>النسبة الطابقية (%)</label>
-            <input type="number" name="max_floor_area_ratio_pct" step="any" min="0">
-        </p>
+            <p>
+                <label for="{{ key }}">{{ label }}</label>
 
-        <p>
-            <label>عدد الطوابق</label>
-            <input type="number" name="max_floors" step="1" min="0">
-        </p>
+                <input
+                    id="{{ key }}"
+                    type="number"
+                    name="{{ key }}"
+                    min="0"
+                    step="{{ '1' if key == 'max_floors' else 'any' }}"
+                    value="{{ values.get(key, '') }}"
+                >
+            </p>
 
-        <p>
-            <label>ارتفاع البناء (م)</label>
-            <input type="number" name="max_height_m" step="any" min="0">
-        </p>
-
-        <p>
-            <label>الارتداد الأمامي (م)</label>
-            <input type="number" name="min_front_setback_m" step="any" min="0">
-        </p>
-
-        <p>
-            <label>الارتداد الخلفي (م)</label>
-            <input type="number" name="min_rear_setback_m" step="any" min="0">
-        </p>
-
-        <p>
-            <label>الارتداد الجانبي (م)</label>
-            <input type="number" name="min_side_setback_m" step="any" min="0">
-        </p>
-
-        <p>
-            <label>نسبة مساحة الحديقة (%)</label>
-            <input type="number" name="min_garden_pct" step="any" min="0">
-        </p>
+        {% endfor %}
 
         <button type="submit">فحص المطابقة</button>
 
@@ -68,16 +52,112 @@
         <p style="color: red;">{{ error }}</p>
     {% endif %}
 
-    {% if report %}
+    {% if results is not none %}
+
         <hr>
-        <h2>نتائج فحص المطابقة</h2>
 
-        <pre dir="ltr">{{ report }}</pre>
+        <h2>نتائج فحص المطابقة — {{ rules[zone].name_ar }}</h2>
 
-        <p>
-            النتائج أولية وتقتصر على الاشتراطات الأساسية
-            المبرمجة، ولا تُعتبر موافقة رسمية على الترخيص.
+        <div class="summary">
+
+    <div class="summary-card success">
+        <strong>{{ passed }}</strong>
+        مطابق
+    </div>
+
+    <div class="summary-card failure">
+        <strong>{{ failed }}</strong>
+        غير مطابق
+    </div>
+
+    <div class="summary-card pending">
+        <strong>{{ missing|length }}</strong>
+        لم يتم فحصه
+    </div>
+
+</div>
+
+        {% if failed > 0 %}
+            <h3 style="color: red;">غير مطابق للاشتراطات المفحوصة</h3>
+
+        {% elif missing %}
+            <h3 style="color: orange;">الفحص غير مكتمل</h3>
+
+        {% else %}
+            <h3 style="color: green;">مطابق للاشتراطات الأساسية المفحوصة</h3>
+
+        {% endif %}
+
+<div class="table-container">
+    <table>
+
+            <thead>
+                <tr>
+                    <th>الاشتراط</th>
+                    <th>القيمة المدخلة</th>
+                    <th>الحد القانوني الأساسي</th>
+                    <th>الحالة</th>
+                    <th>مقدار المخالفة</th>
+                    <th>المرجع</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for key, rule in rules[zone].rules.items() %}
+
+                    <tr>
+                        <td>{{ parameters[key] }}</td>
+                        <td>{{ results[key].value if key in results else "—" }}</td>
+
+                        <td>
+                            {% if rule.type == "max" %}
+                                حد أقصى:
+                            {% else %}
+                                حد أدنى:
+                            {% endif %}
+
+                            {{ rule.limit }}
+                        </td>
+
+                        {% if key in results %}
+
+                            {% if results[key].passed %}
+
+                                <td style="color: green;">مطابق</td>
+                                <td>—</td>
+
+                            {% else %}
+
+                                <td style="color: red;">غير مطابق</td>
+                                <td>{{ results[key].margin|abs|round(6) }}</td>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <td style="color: orange;">لم يتم فحصه</td>
+                            <td>—</td>
+
+                        {% endif %}
+
+                        <td>{{ rule.source }}</td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+        <p class="disclaimer">
+            النتائج أولية وتقتصر على الاشتراطات الأساسية المبرمجة،
+            ولا تشمل جميع الاستثناءات أو الأحكام الخاصة،
+            ولا تعتبر موافقة رسمية على الترخيص.
         </p>
+
     {% endif %}
 
 </body>

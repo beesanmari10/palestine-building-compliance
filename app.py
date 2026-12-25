@@ -1,24 +1,41 @@
 from flask import Flask, render_template, request
 from math import isfinite
 from rules_data import RULES
-from engine import build_report
+from engine import check_design, find_missing_parameters
 
 app = Flask(__name__)
+
+PARAMETERS = {
+    "max_coverage_pct": "النسبة المئوية للبناء (%)",
+    "max_floor_area_ratio_pct": "النسبة الطابقية (%)",
+    "max_floors": "عدد الطوابق",
+    "max_height_m": "ارتفاع البناء (م)",
+    "min_front_setback_m": "الارتداد الأمامي (م)",
+    "min_rear_setback_m": "الارتداد الخلفي (م)",
+    "min_side_setback_m": "الارتداد الجانبي (م)",
+    "min_garden_pct": "نسبة مساحة الحديقة (%)",
+}
 
 
 @app.route("/", methods=["GET", "POST"])
 def home():
 
-    report = None
+    zone = "residential_a"
+    design = {}
+    values = {}
+    results = None
+    missing = []
+    passed = 0
+    failed = 0
     error = None
 
     if request.method == "POST":
 
         zone = request.form.get("zone")
-        design = {}
+        values = request.form.to_dict()
 
         if zone not in RULES:
-            error = "Invalid residential zone."
+            error = "تصنيف منطقة السكن غير صالح."
 
         else:
             try:
@@ -30,19 +47,37 @@ def home():
                         number = float(value)
 
                         if not isfinite(number) or number < 0:
-                            raise ValueError(f"Invalid value for {parameter}")
+                            raise ValueError(PARAMETERS[parameter])
 
                         if parameter == "max_floors" and not number.is_integer():
-                            raise ValueError("Number of floors must be a whole number.")
+                            raise ValueError(PARAMETERS[parameter])
 
                         design[parameter] = number
 
-                report = build_report(zone, design)
+                results = check_design(zone, design)
+                missing = find_missing_parameters(zone, design)
 
-            except ValueError as e:
-                error = str(e)
+                for result in results.values():
+                    if result["passed"]:
+                        passed += 1
+                    else:
+                        failed += 1
 
-    return render_template("index.html", report=report, error=error)
+            except ValueError:
+                error = "يرجى التأكد من صحة القيم المدخلة."
+
+    return render_template(
+        "index.html",
+        rules=RULES,
+        parameters=PARAMETERS,
+        zone=zone,
+        values=values,
+        results=results,
+        missing=missing,
+        passed=passed,
+        failed=failed,
+        error=error
+    )
 
 
 if __name__ == "__main__":
