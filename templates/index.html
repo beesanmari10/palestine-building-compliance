@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeForm</title>
+</head>
+<body>
+
+    <h1>CodeForm</h1>
+    <h2>فحص مطابقة المخططات لأنظمة البناء</h2>
+
+    <form method="POST">
+
+        <label for="zone">تصنيف منطقة السكن</label>
+        <select id="zone" name="zone" required>
+            <option value="residential_a">سكن أ</option>
+            <option value="residential_b">سكن ب</option>
+            <option value="residential_c">سكن ج</option>
+            <option value="residential_d">سكن د</option>
+        </select>
+
+        <p>
+            <label>النسبة المئوية للبناء (%)</label>
+            <input type="number" name="max_coverage_pct" step="any" min="0">
+        </p>
+
+        <p>
+            <label>النسبة الطابقية (%)</label>
+            <input type="number" name="max_floor_area_ratio_pct" step="any" min="0">
+        </p>
+
+        <p>
+            <label>عدد الطوابق</label>
+            <input type="number" name="max_floors" step="1" min="0">
+        </p>
+
+        <p>
+            <label>ارتفاع البناء (م)</label>
+            <input type="number" name="max_height_m" step="any" min="0">
+        </p>
+
+        <p>
+            <label>الارتداد الأمامي (م)</label>
+            <input type="number" name="min_front_setback_m" step="any" min="0">
+        </p>
+
+        <p>
+            <label>الارتداد الخلفي (م)</label>
+            <input type="number" name="min_rear_setback_m" step="any" min="0">
+        </p>
+
+        <p>
+            <label>الارتداد الجانبي (م)</label>
+            <input type="number" name="min_side_setback_m" step="any" min="0">
+        </p>
+
+        <p>
+            <label>نسبة مساحة الحديقة (%)</label>
+            <input type="number" name="min_garden_pct" step="any" min="0">
+        </p>
+
+        <button type="submit">فحص المطابقة</button>
+
+    </form>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    {% if report %}
+        <hr>
+        <h2>نتائج فحص المطابقة</h2>
+
+        <pre dir="ltr">{{ report }}</pre>
+
+        <p>
+            النتائج أولية وتقتصر على الاشتراطات الأساسية
+            المبرمجة، ولا تُعتبر موافقة رسمية على الترخيص.
+        </p>
+    {% endif %}
+
+</body>
+</html>
