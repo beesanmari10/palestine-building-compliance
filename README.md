@@ -11,6 +11,14 @@ The project originated from my professional experience as an
 architectural engineer and was presented at Falling Walls Lab
 Palestine 2026, where it placed third.
 
+## Live Demo
+
+[Try CodeForm](https://codeform-palestine.onrender.com/)
+
+The application is hosted on Render's free tier.
+The first request may take approximately one minute
+if the server has been inactive.
+
 ## Features
 
 - Four residential zoning categories: A, B, C and D
@@ -22,6 +30,20 @@ Palestine 2026, where it placed third.
 - Arabic right-to-left web interface
 - Responsive design
 - Automated unit and integration tests
+
+## Screenshots
+
+### Application Interface
+
+![CodeForm interface](screenshots/interface.png)
+
+### Compliance Report
+
+![Compliance report](screenshots/compliance-report.png)
+
+### Incomplete Assessment
+
+![Incomplete report](screenshots/incomplete-report.png)
 
 ## Technology Stack
 
